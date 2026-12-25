@@ -5,6 +5,7 @@ import requests
 import ai, cards, config, fallbacks, media, sources
 
 DRY = "--dry-run" in sys.argv
+MANUAL = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"   # you clicked Run
 GRAPH = "https://graph.facebook.com/v25.0"
 STATE_FILE = "state.json"
 TZ = ZoneInfo(config.TIMEZONE)
@@ -231,7 +232,7 @@ def main():
     todays = sources.matches(local.date())
     post_previews(state, todays, now)    # previews ignore the posting window
 
-    if not DRY and not (config.START_HOUR <= local.hour < config.END_HOUR):
+    if not DRY and not MANUAL and not (config.START_HOUR <= local.hour < config.END_HOUR):
         return save_state(state)
     yesterday = sources.matches(local.date() - dt.timedelta(days=1))
     post_banter(state, yesterday + todays, now)
@@ -241,6 +242,8 @@ def main():
     wanted = min(int(due) - state["count"], 2)
     if DRY:
         wanted = 3
+    elif MANUAL:
+        wanted = 1
     if wanted > 0:
         ctx = {"today": todays, "news": sources.news(),
                "yesterday": yesterday}
