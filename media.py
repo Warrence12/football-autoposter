@@ -20,6 +20,38 @@ def mentions(text, name):
     return bool(plain(name)) and f" {plain(name)} " in f" {plain(text)} "
 
 
+def names_player(text, player):
+    """Reports often use only the surname, so that is what must appear."""
+    words = plain(player).split()
+    return bool(words) and mentions(text, words[-1])
+
+
+def same_person(wanted, title):
+    """Buendia / Emi Buendia / Emiliano Buendia all match 'Emiliano Buendía'."""
+    w, t = plain(wanted).split(), plain(re.sub(r"\(.*?\)", "", title)).split()
+    if not w or not t:
+        return False
+    if len(w) == 1:
+        return w == t
+    return w[-1] in t and (t[0].startswith(w[0][:3]) or w[0] in t)
+
+
+def badges_in(text, limit=2):
+    """Badges of clubs named in the text, in the order they appear."""
+    folded = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    found = []
+    for names, crest in clubs():
+        spots = []
+        for n in names:
+            n = unicodedata.normalize("NFKD", n).encode("ascii", "ignore").decode()
+            m = n != "Nice" and re.search(r"\b%s\b" % re.escape(n), folded)   # case-sensitive
+            if m:
+                spots.append(m.start())
+        if spots:
+            found.append((min(spots), crest))
+    return [b for b in (badge(c) for _, c in sorted(found, key=lambda x: x[0])[:limit]) if b is not None]
+
+
 def _json(url, **params):
     r = requests.get(url, params=dict(params, format="json", formatversion=2), headers=UA, timeout=25)
     r.raise_for_status()
@@ -27,18 +59,16 @@ def _json(url, **params):
 
 
 def player_photo(name):
-    """(image, credit, page_url) for a footballer, or None."""
-    if len(plain(name).split()) < 2 and len(name) < 5:
-        return None
+    """(image, credit, page_url) for a footballer, or None. Says why in the log."""
     try:
         data = _json("https://en.wikipedia.org/w/api.php", action="query", generator="search",
-                     gsrsearch=f"{name} footballer", gsrlimit=1, prop="pageimages|description",
+                     gsrsearch=f"{name} footballer", gsrlimit=5, prop="pageimages|description",
                      piprop="name", pilicense="free")
-        page = data["query"]["pages"][0]
-        # the article must be about this person, and about a footballer
-        if not all(w in plain(page["title"]).split() for w in plain(name).split()):
-            return None
-        if "football" not in page.get("description", "").lower():
+        pages = sorted(data.get("query", {}).get("pages", []), key=lambda x: x.get("index", 99))
+        page = next((x for x in pages if same_person(name, x["title"])
+                     and "football" in x.get("description", "").lower()), None)
+        if not page or not page.get("pageimage"):
+            print(f"no photo for {name}: {'no free photo' if page else 'no matching footballer'}")
             return None
         info = _json("https://commons.wikimedia.org/w/api.php", action="query",
                      titles="File:" + page["pageimage"], prop="imageinfo",
@@ -47,6 +77,7 @@ def player_photo(name):
         meta = info["extmetadata"]
         licence = meta.get("LicenseShortName", {}).get("value", "")
         if not licence.lower().startswith(ALLOWED):
+            print(f"no photo for {name}: licence is {licence or 'unknown'}")
             return None
         author = html.unescape(re.sub(r"<[^>]+>", "", meta.get("Artist", {}).get("value", "")))
         author = " ".join(author.split())[:60] or "Unknown author"

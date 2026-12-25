@@ -24,7 +24,7 @@ def png(img):
     return buf.getvalue()
 
 
-def headline_card(tag, headline, footer=""):
+def headline_card(tag, headline, footer="", badges=()):
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
     d.ellipse([620, -260, 1340, 460], outline=(28, 48, 70), width=18)
@@ -43,6 +43,8 @@ def headline_card(tag, headline, footer=""):
     for line in lines:
         d.text((80, y), line, font=fit(d, line, size, W - 140), fill=WHITE)
         y += size * 1.25
+    for i, b in enumerate(badges):
+        _put_badge(img, b, 220 + i * 340, 990, 190)
     if footer:
         d.text((80, H - 160), footer, font=fit(d, footer, 30, W - 160, False), fill=MUTED)
     d.text((80, H - 100), config.PAGE_NAME, font=font(36), fill=ACCENT)
@@ -187,10 +189,12 @@ def _footer(d, credit):
     _centre(d, H - 56, config.PAGE_NAME, 34, ACCENT)
 
 
-def photo_card(tag, headline, photo, credit, footer=""):
+def photo_card(tag, headline, photo, credit, footer="", badges=()):
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
     _photo(img, photo, 820)
+    for i, b in enumerate(badges):
+        _put_badge(img, b, 110 + i * 170, 110, 100)
     _stamp(d, tag.upper(), 775, ACCENT)
     _wrapped(d, 905, headline, 60, 4)
     if footer:
@@ -234,5 +238,16 @@ def versus_card(tag, home, away, home_badge, away_badge, footer):
     _centre(d, 900, "v", 50, MUTED)
     _centre(d, 980, away, 72)
     _centre(d, 1140, footer, 36, MUTED)
+    _footer(d, "")
+    return png(img)
+
+
+def banter_card(headline, score, badge):
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    _stamp(d, "BANTER ZONE", 110, (255, 196, 0))
+    _put_badge(img, badge, W // 2, 440, 260)
+    _wrapped(d, 690, headline, 72, 4)
+    _centre(d, 1120, score, 42, ACCENT)
     _footer(d, "")
     return png(img)
