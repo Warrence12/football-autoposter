@@ -2,15 +2,29 @@
 PAGE_NAME = "Football United"      # printed on every picture
 TIMEZONE = "Africa/Lagos"
 DAILY_TARGET = 28                 # normal posts per day (lineups are extra)
-START_HOUR, END_HOUR = 7, 23      # posting window, local time
+START_HOUR, END_HOUR = 7, 24      # posting window, local time
 GROQ_MODEL = "openai/gpt-oss-120b"    # tried first
 GEMINI_MODEL = "gemini-3.8-flash"      # backup
 
 # A match is "top" if it is in the Champions League or a team name contains one of these
-BIG_TEAMS = ["Arsenal", "Chelsea", "Liverpool", "Manchester City", "Manchester United",
-             "Tottenham", "Newcastle", "Real Madrid", "FC Barcelona", "Atlético de Madrid",
-             "Bayern", "Borussia Dortmund", "Paris Saint-Germain", "Juventus",
-             "Internazionale", "AC Milan", "Napoli"]
+BIG_TEAMS = [
+    # England
+    "Arsenal", "Chelsea", "Liverpool", "Manchester City", "Manchester United",
+    "Tottenham", "Newcastle", "Aston Villa", "West Ham", "Everton", "Brighton",
+    "Nottingham Forest", "Leeds United",
+    # Spain
+    "Real Madrid", "FC Barcelona", "Atlético de Madrid", "Athletic Club",
+    "Real Sociedad", "Villarreal", "Sevilla", "Real Betis", "Valencia",
+    # Italy
+    "Juventus", "Internazionale", "AC Milan", "Napoli", "AS Roma", "Lazio",
+    "Atalanta", "Fiorentina",
+    # Germany
+    "Bayern", "Borussia Dortmund", "Leverkusen", "RB Leipzig", "Eintracht Frankfurt",
+    # France
+    "Paris Saint-Germain", "Marseille", "Olympique Lyonnais", "AS Monaco", "Lille",
+    # Netherlands and Portugal
+    "Ajax", "PSV", "Feyenoord", "Benfica", "FC Porto", "Sporting Clube de Portugal",
+]
 
 NEWS_FEEDS = {
     "BBC Sport": "https://feeds.bbci.co.uk/sport/football/rss.xml",
