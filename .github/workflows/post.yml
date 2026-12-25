@@ -1,0 +1,45 @@
+name: football-autoposter
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Preview only (nothing is posted)"
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency:
+  group: autoposter
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core
+      - run: pip install requests pillow
+      - name: Run
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+        run: python bot.py ${{ inputs.dry_run && '--dry-run' || '' }}
+      - uses: actions/upload-artifact@v4
+        if: inputs.dry_run
+        with:
+          name: preview
+          path: preview/
+          if-no-files-found: ignore
+      - name: Remember what was posted
+        if: always() && !inputs.dry_run
+        run: |
+          git config user.name autoposter
+          git config user.email autoposter@users.noreply.github.com
+          git add state.json 2>/dev/null || exit 0
+          git diff --cached --quiet || (git commit -m "state" && git push)
