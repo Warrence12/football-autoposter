@@ -1,4 +1,4 @@
-"""Run every 30 minutes. Posts confirmed/predicted lineups, then one scheduled post."""
+"""Run every 30 minutes. Posts big-match previews, then one scheduled post."""
 import datetime as dt, json, os, re, sys, time
 from zoneinfo import ZoneInfo
 import requests
@@ -41,45 +41,23 @@ def publish(image, caption, label):
     time.sleep(20)
 
 
-# ---------- lineups ----------
-def recent_xi(league, team_id):
-    """Try this competition first, then the big domestic leagues."""
-    domestic = ["eng.1", "esp.1", "ita.1", "ger.1", "fra.1"]
-    for code in [league] + [c for c in domestic if c != league]:
-        team = sources.last_xi(code, team_id)
-        if team:
-            return team
-    return None
-
-
-def post_lineups(state, todays, now):
-    for m in [m for m in todays if m["top"] and m["state"] == "pre"]:
-        mins = (m["kickoff"] - now).total_seconds() / 60
+# ---------- big match previews ----------
+def post_previews(state, todays, now):
+    """One card for each top match, a few hours before kick-off."""
+    for m in todays:
+        hours = (m["kickoff"] - now).total_seconds() / 3600
+        if not (m["top"] and m["state"] == "pre" and 0 < hours <= 6) or "pv" + m["id"] in state["done"]:
+            continue
         name = f"{m['home']} vs {m['away']}"
         ko = m["kickoff"].astimezone(TZ).strftime("%H:%M")
         try:
-            xi, key, label = None, None, None
-            if 0 < mins <= 90 and "xi" + m["id"] not in state["done"]:
-                xi = sources.lineups(m["league"], m["id"])
-                key, label = "xi" + m["id"], "Confirmed lineups"
-            elif 120 < mins <= 420 and "pre" + m["id"] not in state["done"]:
-                home = recent_xi(m["league"], m["home_id"])
-                away = recent_xi(m["league"], m["away_id"])
-                if home and away:
-                    xi = {"home": home, "away": away}
-                key, label = "pre" + m["id"], "Predicted lineups"
-            if not xi:
-                continue
-            note = ("\n\nPrediction based on each side's most recent lineup."
-                    if label.startswith("Predicted") else "")
-            caption = (f"{label.upper()}: {name}\n{m['competition']} | Kick-off {ko} WAT{note}\n\n"
-                       "Who wins? Drop your score below 👇")
-            publish(cards.lineup_card(label, m["competition"], xi["home"], xi["away"]), caption,
-                    f"{label} {name}")
-            state["done"].append(key)
+            publish(cards.headline_card("Big match today", name, f"{m['competition']} | {ko} WAT"),
+                    f"BIG MATCH: {name}\n{m['competition']} | Kick-off {ko} WAT\n\n"
+                    "Who wins? Drop your score below 👇", "preview " + name)
+            state["done"].append("pv" + m["id"])
             save_state(state)
         except Exception as e:
-            print(f"lineup {name}: {e}")
+            print(f"preview {name}: {e}")
 
 
 # ---------- scheduled content ----------
@@ -164,7 +142,7 @@ def main():
     local = now.astimezone(TZ)
     state = load_state(local.date().isoformat())
     todays = sources.matches(local.date())
-    post_lineups(state, todays, now)     # lineups ignore the posting window
+    post_previews(state, todays, now)    # previews ignore the posting window
 
     if not (config.START_HOUR <= local.hour < config.END_HOUR):
         return save_state(state)

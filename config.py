@@ -6,23 +6,11 @@ START_HOUR, END_HOUR = 7, 23      # posting window, local time
 GROQ_MODEL = "openai/gpt-oss-120b"    # tried first
 GEMINI_MODEL = "gemini-3.8-flash"      # backup
 
-# ESPN league codes, biggest first
-LEAGUES = {
-    "uefa.champions": "Champions League",
-    "eng.1": "Premier League",
-    "esp.1": "La Liga",
-    "ita.1": "Serie A",
-    "ger.1": "Bundesliga",
-    "fra.1": "Ligue 1",
-    "uefa.europa": "Europa League",
-    "caf.nations": "AFCON",
-    "nga.1": "NPFL",
-}
-# A match is "top" if it is in the Champions League or involves one of these
+# A match is "top" if it is in the Champions League or a team name contains one of these
 BIG_TEAMS = ["Arsenal", "Chelsea", "Liverpool", "Manchester City", "Manchester United",
-             "Tottenham Hotspur", "Newcastle United", "Real Madrid", "Barcelona",
-             "Atlético Madrid", "Bayern Munich", "Borussia Dortmund", "Paris Saint-Germain",
-             "Juventus", "Inter Milan", "Internazionale", "AC Milan", "Napoli", "Nigeria"]
+             "Tottenham", "Newcastle", "Real Madrid", "FC Barcelona", "Atlético de Madrid",
+             "Bayern", "Borussia Dortmund", "Paris Saint-Germain", "Juventus",
+             "Internazionale", "AC Milan", "Napoli"]
 
 NEWS_FEEDS = {
     "BBC Sport": "https://feeds.bbci.co.uk/sport/football/rss.xml",

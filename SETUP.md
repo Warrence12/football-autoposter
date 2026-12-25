@@ -31,10 +31,13 @@ is NOT an admin of the Page or app.
 
 ## What gets posted
 - News, trending topics, fixtures, results, fan debates: DAILY_TARGET per day.
-- For top matches: predicted XI 2 to 7 hours before kick-off, confirmed XI in the last 90 minutes
-  (only once ESPN publishes it). These are extra posts.
+- A preview card for each top match within 6 hours of kick-off (extra posts).
+- No automatic lineups.
+
+## Fixtures and results
+Register at football-data.org for a free token and add it as the secret `FOOTBALL_DATA_TOKEN`.
+Free-tier scores are delayed.
 
 ## Things that can break
-- ESPN's feeds are undocumented and can change without notice.
-- GitHub's schedule can run late, so a lineup may post later than expected.
-- Read the Actions log if posts stop; an expired token or changed model name (AI errors are logged by key name) will show there.
+- GitHub's schedule can run late.
+- Read the Actions log if posts stop; an expired token or changed model name will show there.
