@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core
-      - run: pip install requests pillow
+      - run: pip install requests pillow cairosvg
       - name: Run
         env:
           FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
