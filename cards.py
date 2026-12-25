@@ -1,6 +1,6 @@
 """Draws every picture the page posts. No source-site photos are used."""
 import io, textwrap
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 import config
 
 W, H = 1080, 1350
@@ -49,7 +49,7 @@ def headline_card(tag, headline, footer=""):
     return png(img)
 
 
-def list_card(tag, title, rows):
+def list_card(tag, title, rows, badges=()):
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, W, 210], fill=ACCENT)
@@ -58,7 +58,16 @@ def list_card(tag, title, rows):
     y = 250
     for left, right in rows[:10]:
         d.rounded_rectangle([40, y, W - 40, y + 90], 16, fill=(22, 34, 54))
-        d.text((70, y + 26), left, font=fit(d, left, 36, 760), fill=WHITE)
+        pair = badges[(y - 250) // 100] if badges else (None, None)
+        x = 70
+        for b in pair:
+            if b is not None:
+                small = b.copy()
+                small.thumbnail((56, 56))
+                d.ellipse([x - 4, y + 13, x + 60, y + 77], fill=WHITE)
+                img.paste(small, (x + 28 - small.width // 2, y + 45 - small.height // 2), small)
+                x += 76
+        d.text((x, y + 26), left, font=fit(d, left, 36, 830 - x), fill=WHITE)
         d.text((W - 70 - d.textlength(right, font=font(32)), y + 28), right, font=font(32), fill=ACCENT)
         y += 100
     d.text((60, H - 70), config.PAGE_NAME, font=font(34), fill=ACCENT)
@@ -134,4 +143,96 @@ def lineup_card(label, competition, home, away):
         d.text((x + 378 - d.textlength(head, font=f) / 2, 105), head, font=f, fill=WHITE)
         _pitch(d, x, 175, x + 755, 1260, team)
     d.text((30, 1290), config.PAGE_NAME, font=font(34), fill=ACCENT)
+    return png(img)
+
+
+# ---------- cards with photos and badges ----------
+def _put_badge(img, badge, cx, cy, size):
+    if badge is None:
+        return
+    b = badge.copy()
+    b.thumbnail((size, size))
+    d = ImageDraw.Draw(img)
+    r = int(size * 0.66)
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=WHITE)
+    img.paste(b, (cx - b.width // 2, cy - b.height // 2), b)
+
+
+def _centre(d, y, text, size, fill=WHITE):
+    f = fit(d, text, size, W - 80)
+    d.text(((W - d.textlength(text, font=f)) / 2, y), text, font=f, fill=fill)
+
+
+def _wrapped(d, y, text, size, max_lines=3):
+    for line in textwrap.wrap(text, width=int(1750 / size))[:max_lines]:
+        _centre(d, y, line, size)
+        y += int(size * 1.25)
+
+
+def _photo(img, photo, height):
+    # cropped to fit, otherwise unaltered
+    img.paste(ImageOps.fit(photo, (W, height), centering=(0.5, 0.2)), (0, 0))
+
+
+def _stamp(d, text, y, colour):
+    f = font(54)
+    w = d.textlength(text, font=f) + 70
+    d.rounded_rectangle([(W - w) / 2, y, (W + w) / 2, y + 90], 14, fill=colour)
+    d.text(((W - d.textlength(text, font=f)) / 2, y + 14), text, font=f, fill=BG)
+
+
+def _footer(d, credit):
+    if credit:
+        _centre(d, H - 92, credit, 22, MUTED)
+    _centre(d, H - 56, config.PAGE_NAME, 34, ACCENT)
+
+
+def photo_card(tag, headline, photo, credit, footer=""):
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    _photo(img, photo, 820)
+    _stamp(d, tag.upper(), 775, ACCENT)
+    _wrapped(d, 905, headline, 60, 4)
+    if footer:
+        _centre(d, H - 128, footer, 26, MUTED)
+    _footer(d, credit)
+    return png(img)
+
+
+def transfer_card(confirmed, player, headline, from_badge, to_badge, photo=None, credit=""):
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    colour = ACCENT if confirmed else (255, 196, 0)
+    if photo:
+        _photo(img, photo, 700)
+        stamp_y, name_y, badge_y, size = 655, 765, 945, 130
+    else:
+        d.rectangle([0, 0, W, 18], fill=colour)
+        stamp_y, name_y, badge_y, size = 130, 280, 620, 240
+    _stamp(d, "CONFIRMED" if confirmed else "RUMOUR", stamp_y, colour)
+    _centre(d, name_y, player, 76)
+    if from_badge is not None and to_badge is not None:
+        _put_badge(img, from_badge, 270, badge_y, size)
+        _put_badge(img, to_badge, W - 270, badge_y, size)
+        d.line([440, badge_y, 620, badge_y], fill=colour, width=16)
+        d.polygon([(610, badge_y - 34), (660, badge_y), (610, badge_y + 34)], fill=colour)
+    else:
+        _put_badge(img, to_badge or from_badge, W // 2, badge_y, size)
+    _wrapped(d, 1070 if photo else 900, headline, 42 if photo else 56)
+    _footer(d, credit)
+    return png(img)
+
+
+def versus_card(tag, home, away, home_badge, away_badge, footer):
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    _stamp(d, tag.upper(), 130, ACCENT)
+    _put_badge(img, home_badge, 270, 530, 250)
+    _put_badge(img, away_badge, W - 270, 530, 250)
+    _centre(d, 490, "VS", 80, ACCENT)
+    _centre(d, 800, home, 72)
+    _centre(d, 900, "v", 50, MUTED)
+    _centre(d, 980, away, 72)
+    _centre(d, 1140, footer, 36, MUTED)
+    _footer(d, "")
     return png(img)
