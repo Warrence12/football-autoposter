@@ -41,3 +41,17 @@ def debate(recent):
     unused = [q for q in QUESTIONS if "d:" + q not in recent] or QUESTIONS
     q = random.choice(unused)
     return {"headline": q, "caption": f"{q} Tell us why 👇"}
+
+
+BANTER = [("{loser} have left the chat.", "Someone please check on your {loser} friends."),
+          ("{loser} fans, network problem today?", "{winner} did not read the script."),
+          ("{winner} came, saw, collected.", "{loser} will not be taking questions."),
+          ("{loser}: we go again. Again.", "The group chat is about to be very quiet."),
+          ("Thoughts and vibes for {loser}.", "{winner} fans, you may now make noise."),
+          ("{loser} ordered three points. Delivery failed.", "{winner} kept the package.")]
+
+
+def banter(winner, loser):
+    headline, line = random.choice(BANTER)
+    return {"headline": headline.format(winner=winner, loser=loser),
+            "caption": line.format(winner=winner, loser=loser) + " 😂"}

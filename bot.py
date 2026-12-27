@@ -1,11 +1,12 @@
 """Run every 30 minutes. Posts big-match previews, then one scheduled post."""
-import datetime as dt, json, os, re, sys, time
+import datetime as dt, json, os, re, sys, time, traceback
 from zoneinfo import ZoneInfo
 import requests
 import ai, cards, config, fallbacks, media, sources
 
 DRY = "--dry-run" in sys.argv
-MANUAL = os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"   # you clicked Run
+MANUAL = (os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"    # you clicked Run
+          and os.environ.get("AUTO") != "true")                        # not the outside timer
 GRAPH = "https://graph.facebook.com/v25.0"
 STATE_FILE = "state.json"
 TZ = ZoneInfo(config.TIMEZONE)
@@ -93,6 +94,24 @@ def post_banter(state, pool, now):
             print(f"banter {score}: {e}")
 
 
+def post_fulltime(state, matches, now):
+    """One result card for each finished top match."""
+    due = [m for m in matches if m["top"] and m["completed"] and "ft" + m["id"] not in state["seen"]
+           and (now - m["kickoff"]).total_seconds() < 24 * 3600]
+    for m in due[:4]:
+        score = f"{m['home_score']} - {m['away_score']}"
+        name = f"{m['home']} {score} {m['away']}"
+        try:
+            publish(cards.versus_card("Full time", m["home"], m["away"], media.badge(m.get("home_crest")),
+                                      media.badge(m.get("away_crest")), m["competition"], score),
+                    f"FULL TIME: {name}\n{m['competition']}\n\nWhat did you make of it? 👇",
+                    "fulltime " + name)
+            state["seen"].append("ft" + m["id"])
+            save_state(state)
+        except Exception as e:
+            print(f"fulltime {name}: {e}")
+
+
 # ---------- scheduled content ----------
 TRANSFER_WORDS = r"\b(transfer|signs?|signed|signing|joins?|joined|loan|bid|deal|move)\b"
 DONE_WORDS = r"\b(signs|signed|joins|joined|completes|completed|announces?d?|officially)\b"
@@ -139,8 +158,8 @@ def news_post(state, ctx):
     if not fresh:
         return False
     n = fresh[0]
+    state["seen"].append(n["link"])     # never retry one story forever
     if transfer_post(n):
-        state["seen"].append(n["link"])
         return True
     text = f"{n['title']}. {n['summary']}"
     out = ai.ask(
@@ -162,7 +181,6 @@ def news_post(state, ctx):
     else:
         card = cards.headline_card("Football news", out["headline"], f"Source: {n['source']}", badges)
     publish(card, caption, "news " + out["headline"])
-    state["seen"].append(n["link"])
     return True
 
 
@@ -225,17 +243,27 @@ ROTATION = [fixtures_post, news_post, news_post, trend_post, news_post,
             results_post, news_post, debate_post]
 
 
+def safely(step, *args):
+    try:
+        step(*args)
+    except Exception:
+        print(f"{step.__name__} failed:")
+        traceback.print_exc()
+
+
 def main():
     now = dt.datetime.now(dt.timezone.utc)
     local = now.astimezone(TZ)
     state = load_state(local.date().isoformat())
     todays = sources.matches(local.date())
-    post_previews(state, todays, now)    # previews ignore the posting window
+    yesterday = sources.matches(local.date() - dt.timedelta(days=1))
+    # match posts ignore the posting window; a failure in one must not stop the rest
+    safely(post_previews, state, todays, now)
+    safely(post_fulltime, state, yesterday + todays, now)
 
     if not DRY and not MANUAL and not (config.START_HOUR <= local.hour < config.END_HOUR):
         return save_state(state)
-    yesterday = sources.matches(local.date() - dt.timedelta(days=1))
-    post_banter(state, yesterday + todays, now)
+    safely(post_banter, state, yesterday + todays, now)
     # how many posts should be out by now, so missed runs catch up
     elapsed = (local.hour - config.START_HOUR) * 60 + local.minute
     due = config.DAILY_TARGET * (elapsed + 30) / ((config.END_HOUR - config.START_HOUR) * 60)

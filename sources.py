@@ -42,6 +42,7 @@ def matches(day):
                     "completed": status == "FINISHED" and score.get("home") is not None,
                     "home": home.get("shortName") or home["name"],
                     "away": away.get("shortName") or away["name"],
+                    "home_full": home["name"], "away_full": away["name"],
                     "home_crest": home.get("crest"), "away_crest": away.get("crest"),
                     "home_score": score.get("home"), "away_score": score.get("away"),
                     "top": x["competition"].get("code") == "CL" or any(

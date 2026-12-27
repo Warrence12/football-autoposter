@@ -2,7 +2,7 @@
 PAGE_NAME = "Football United"      # printed on every picture
 TIMEZONE = "Africa/Lagos"
 DAILY_TARGET = 28                 # normal posts per day (lineups are extra)
-START_HOUR, END_HOUR = 7, 2      # posting window, local time
+START_HOUR, END_HOUR = 7, 24      # posting window, local time
 GROQ_MODEL = "openai/gpt-oss-120b"    # tried first
 GEMINI_MODEL = "gemini-3.8-flash"      # backup
 
@@ -25,6 +25,11 @@ BIG_TEAMS = [
     # Netherlands and Portugal
     "Ajax", "PSV", "Feyenoord", "Benfica", "FC Porto", "Sporting Clube de Portugal",
 ]
+
+# A banter post goes out when one of these loses. Set to [] to switch banter off.
+BANTER_TEAMS = ["Arsenal", "Chelsea", "Liverpool", "Manchester City", "Manchester United",
+                "Tottenham", "Real Madrid", "FC Barcelona", "Atlético de Madrid", "Bayern",
+                "Paris Saint-Germain", "Juventus", "Internazionale", "AC Milan"]
 
 NEWS_FEEDS = {
     "BBC Sport": "https://feeds.bbci.co.uk/sport/football/rss.xml",

@@ -227,13 +227,13 @@ def transfer_card(confirmed, player, headline, from_badge, to_badge, photo=None,
     return png(img)
 
 
-def versus_card(tag, home, away, home_badge, away_badge, footer):
+def versus_card(tag, home, away, home_badge, away_badge, footer, middle="VS"):
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
     _stamp(d, tag.upper(), 130, ACCENT)
     _put_badge(img, home_badge, 270, 530, 250)
     _put_badge(img, away_badge, W - 270, 530, 250)
-    _centre(d, 490, "VS", 80, ACCENT)
+    _centre(d, 490, middle, 80, ACCENT)
     _centre(d, 800, home, 72)
     _centre(d, 900, "v", 50, MUTED)
     _centre(d, 980, away, 72)
