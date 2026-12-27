@@ -1,8 +1,10 @@
 {
  "day": "2026-12-27",
- "count": 0,
+ "count": 1,
  "done": [
-  "pv560706"
+  "pv560706",
+  "pv560703",
+  "pv560704"
  ],
  "seen": [
   "https://www.bbc.co.uk/sport/football/articles/cm4gny51z92yo?at_medium=RSS&at_campaign=rss",
@@ -14,6 +16,11 @@
   "fx560709",
   "fx560710",
   "fx560707",
-  "fx562026"
+  "fx562026",
+  "ft560710",
+  "ft560707",
+  "fx560703",
+  "fx560704",
+  "fx567395"
  ]
 }
