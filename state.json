@@ -1,7 +1,13 @@
 {
  "day": "2026-12-29",
- "count": 2,
- "done": [],
+ "count": 4,
+ "done": [
+  "pv560719",
+  "pv560716",
+  "pv560720",
+  "pv562041",
+  "pv567397"
+ ],
  "seen": [
   "https://www.bbc.co.uk/sport/football/articles/cm4gny51z92yo?at_medium=RSS&at_campaign=rss",
   "https://www.skysports.com/football/news/12040/13627396/man-utd-want-to-reunite-mauricio-pochettino-and-folarin-balogun-with-crystal-palace-star-jean-philippe-mateta-very-open-to-joining-paper-talk",
@@ -40,6 +46,8 @@
   "fx562044",
   "fx567393",
   "fx562038",
-  "https://www.bbc.co.uk/sport/football/articles/c9vggeynkmn2o?at_medium=RSS&at_campaign=rss"
+  "https://www.bbc.co.uk/sport/football/articles/c9vggeynkmn2o?at_medium=RSS&at_campaign=rss",
+  "https://www.bbc.co.uk/sport/football/articles/cq9vvm2yjp9yo?at_medium=RSS&at_campaign=rss",
+  "t:tottenham vs brighton"
  ]
 }
