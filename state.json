@@ -1,13 +1,7 @@
 {
- "day": "2026-12-30",
- "count": 6,
- "done": [
-  "pv560715",
-  "pv560717",
-  "pv560712",
-  "pv560718",
-  "pv560714"
- ],
+ "day": "2026-12-31",
+ "count": 0,
+ "done": [],
  "seen": [
   "https://www.bbc.co.uk/sport/football/articles/cm4gny51z92yo?at_medium=RSS&at_campaign=rss",
   "https://www.skysports.com/football/news/12040/13627396/man-utd-want-to-reunite-mauricio-pochettino-and-folarin-balogun-with-crystal-palace-star-jean-philippe-mateta-very-open-to-joining-paper-talk",
@@ -73,6 +67,10 @@
   "rs567397",
   "rs562044",
   "rs567393",
-  "rs562043"
+  "rs562043",
+  "ft560717",
+  "ft560712",
+  "ft560715",
+  "ft560714"
  ]
 }
