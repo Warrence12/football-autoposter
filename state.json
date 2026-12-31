@@ -1,6 +1,6 @@
 {
  "day": "2026-12-31",
- "count": 6,
+ "count": 7,
  "done": [],
  "seen": [
   "https://www.bbc.co.uk/sport/football/articles/cm4gny51z92yo?at_medium=RSS&at_campaign=rss",
@@ -85,6 +85,15 @@
   "rs560718",
   "rs560721",
   "rs560713",
-  "rs567400"
- ]
+  "rs567400",
+  "https://www.bbc.co.uk/sport/football/articles/ckm225d7mn31o?at_medium=RSS&at_campaign=rss",
+  "https://www.skysports.com/football/news/11661/13628940/jj-gabriel-transfer-news-real-madrid-agree-deal-with-manchester-united-to-sign-16-year-old-starlet"
+ ],
+ "weekly": [],
+ "xis": {},
+ "titles": [
+  "Everton to open talks with Espanyol striker Fernandez",
+  "Real Madrid agree deal with Man Utd to sign 16-year-old JJ Gabriel"
+ ],
+ "trend": 1
 }
