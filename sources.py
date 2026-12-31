@@ -1,6 +1,9 @@
 """Free data: football-data.org, RSS news, Google Trends."""
 import datetime as dt
 import os
+import re
+import html
+from email.utils import parsedate_to_datetime
 import xml.etree.ElementTree as ET
 import requests
 import config
@@ -42,6 +45,7 @@ def matches(day):
                     "completed": status == "FINISHED" and score.get("home") is not None,
                     "home": home.get("shortName") or home["name"],
                     "away": away.get("shortName") or away["name"],
+                    "home_id": home.get("id"), "away_id": away.get("id"),
                     "home_full": home["name"], "away_full": away["name"],
                     "home_crest": home.get("crest"), "away_crest": away.get("crest"),
                     "home_score": score.get("home"), "away_score": score.get("away"),
@@ -53,29 +57,69 @@ def matches(day):
 def rss(url):
     root = ET.fromstring(get(url).content)
     for item in root.iter("item"):
+        try:
+            age = dt.datetime.now(dt.timezone.utc) - parsedate_to_datetime(item.findtext("pubDate"))
+            if age > dt.timedelta(hours=18):
+                continue
+        except (TypeError, ValueError):
+            pass
+        summary = html.unescape(re.sub(r"<[^>]+>", " ", item.findtext("description") or ""))
         yield {"title": (item.findtext("title") or "").strip(),
-               "summary": (item.findtext("description") or "").strip(),
+               "summary": " ".join(summary.split())[:700],
                "link": (item.findtext("link") or "").strip()}
 
 
 def news():
+    """Stories from every feed, Premier League and La Liga first."""
     lists = []
-    for name, url in config.NEWS_FEEDS.items():
+    for name, league, url in config.NEWS_FEEDS:
         try:
-            lists.append([dict(i, source=name) for i in rss(url)][:25])
+            lists.append([dict(i, source=name, league=league) for i in rss(url)][:20])
         except Exception as e:
-            print(f"news {name}: {e}")
-    # alternate between sources
-    return [x for group in zip(*lists) for x in group] if len(lists) > 1 else sum(lists, [])
+            print(f"news {name} {league}: {e}")
+    out, links = [], set()
+    for i in range(20):
+        for items in lists:
+            if i < len(items) and items[i]["link"] not in links:
+                links.add(items[i]["link"])
+                out.append(items[i])
+    return out
+
+
+COMMON = set("the a an and or of to in on for with as at is are be has have his her their from after over "
+             "not but who what why how new will can says football league premier liga serie city united "
+             "manager player club season game match live win".split())
+
+
+def _keywords(title):
+    return {w for w in re.findall(r"[a-z]{3,}", title.lower()) if w not in COMMON}
+
+
+def same_story(a, b):
+    x, y = _keywords(a), _keywords(b)
+    return len(x & y) >= 3 or (bool(x and y) and len(x & y) / min(len(x), len(y)) >= 0.6)
 
 
 def trends():
-    titles = []
+    terms = []
     for url in config.TRENDS_FEEDS:
         try:
             for item in ET.fromstring(get(url).content).iter("item"):
-                heads = [e.text for e in item.iter() if e.tag.endswith("news_item_title") and e.text]
-                titles.append({"term": item.findtext("title"), "headlines": heads[:3]})
+                terms.append((item.findtext("title") or "").strip().lower())
         except Exception as e:
             print(f"trends: {e}")
-    return titles
+    return terms
+
+
+def trending(fresh, everything):
+    """Fresh stories that several outlets carry, or that people are searching for."""
+    terms = [t for t in trends() if len(t) > 3]
+    scored = []
+    for n in fresh:
+        outlets = {o["source"] for o in everything if same_story(n["title"], o["title"])}
+        searched = any(re.search(r"\b%s\b" % re.escape(t), n["title"].lower()) for t in terms)
+        if len(outlets) < 2 and not searched:
+            continue
+        score = len(outlets) * 2 + (3 if searched else 0) + config.LEAGUE_WEIGHT.get(n["league"], 0)
+        scored.append((score, n))
+    return [n for _, n in sorted(scored, key=lambda x: -x[0])]

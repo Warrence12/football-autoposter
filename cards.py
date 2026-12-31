@@ -1,253 +1,345 @@
-"""Draws every picture the page posts. No source-site photos are used."""
-import io, textwrap
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+"""Draws every picture the page posts."""
+import io
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 import config
 
 W, H = 1080, 1350
-BG, ACCENT, WHITE, MUTED = (11, 18, 32), (0, 230, 118), (255, 255, 255), (150, 165, 185)
+INK, WHITE, SOFT = (8, 10, 20), (255, 255, 255), (182, 190, 210)
+GOLD, LIME, RED = (232, 190, 92), (184, 255, 76), (255, 77, 94)
+FONT_DIR = "/usr/share/fonts/truetype/montserrat/Montserrat-"
+PAD = 72
 
 
-def font(size, bold=True):
-    name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
-    return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/" + name, size)
+def font(size, weight="Bold"):
+    try:
+        return ImageFont.truetype(f"{FONT_DIR}{weight}.ttf", size)
+    except OSError:
+        return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", size)
 
 
-def fit(d, text, size, width, bold=True):
-    while size > 14 and d.textlength(text, font=font(size, bold)) > width:
+def fit(d, text, size, width, weight="Bold"):
+    while size > 14 and d.textlength(text, font=font(size, weight)) > width:
         size -= 2
-    return font(size, bold)
+    return font(size, weight)
 
 
 def png(img):
     buf = io.BytesIO()
-    img.save(buf, "PNG")
+    img.convert("RGB").save(buf, "PNG")
     return buf.getvalue()
 
 
-def headline_card(tag, headline, footer="", badges=()):
-    img = Image.new("RGB", (W, H), BG)
+# ---------- building blocks ----------
+def _glow(img, x, y, r, colour, alpha):
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(layer).ellipse([x - r, y - r, x + r, y + r], fill=colour + (alpha,))
+    img.alpha_composite(layer.filter(ImageFilter.GaussianBlur(r // 2)))
+
+
+def _canvas(w=W, h=H, accent=GOLD):
+    """Deep navy with floodlight glows and fine diagonal lines."""
+    img = Image.new("RGBA", (w, h), INK + (255,))
+    _glow(img, int(w * 0.9), 40, 420, (52, 80, 190), 170)
+    _glow(img, 0, int(h * 0.75), 380, accent, 60)
+    lines = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lines)
+    for x in range(-h, w, 46):
+        d.line([x, h, x + h, 0], fill=(255, 255, 255, 9), width=2)
+    img.alpha_composite(lines)
+    return img
+
+
+def _fade(img, top, bottom=None, strength=255):
+    """Darken downwards so text reads cleanly over a photo."""
+    bottom = bottom or img.height
+    mask = Image.new("L", (1, img.height), 0)
+    for y in range(top, img.height):
+        t = min((y - top) / max(bottom - top, 1), 1)
+        mask.putpixel((0, y), int(strength * t ** 0.8))
+    layer = Image.new("RGBA", img.size, INK + (0,))
+    layer.putalpha(mask.resize(img.size))
+    img.alpha_composite(layer)
+
+
+def _brand(img, accent=GOLD):
     d = ImageDraw.Draw(img)
-    d.ellipse([620, -260, 1340, 460], outline=(28, 48, 70), width=18)
-    d.rectangle([0, 0, 22, H], fill=ACCENT)
-    tag = tag.upper()[:28]
-    d.rectangle([80, 90, 130 + d.textlength(tag, font=font(34)), 160], fill=ACCENT)
-    d.text((105, 105), tag, font=font(34), fill=BG)
-
-    size = 92
-    while True:
-        lines = textwrap.wrap(headline, width=int(1700 / size))
-        if len(lines) * size * 1.25 <= 850 or size <= 44:
-            break
-        size -= 4
-    y = 290
-    for line in lines:
-        d.text((80, y), line, font=fit(d, line, size, W - 140), fill=WHITE)
-        y += size * 1.25
-    for i, b in enumerate(badges):
-        _put_badge(img, b, 220 + i * 340, 990, 190)
-    if footer:
-        d.text((80, H - 160), footer, font=fit(d, footer, 30, W - 160, False), fill=MUTED)
-    d.text((80, H - 100), config.PAGE_NAME, font=font(36), fill=ACCENT)
-    return png(img)
+    name = config.PAGE_NAME.upper()
+    f = font(30, "ExtraBold")
+    y = img.height - 70
+    w = d.textlength(name, font=f)
+    x = (img.width - w) / 2
+    d.text((x, y), name, font=f, fill=WHITE)
+    d.rectangle([x - 90, y + 17, x - 22, y + 21], fill=accent)
+    d.rectangle([x + w + 22, y + 17, x + w + 90, y + 21], fill=accent)
 
 
-def list_card(tag, title, rows, badges=()):
-    img = Image.new("RGB", (W, H), BG)
+def _credit(img, credit):
+    """Small photographer credit, which the photo's licence requires."""
+    if credit:
+        d = ImageDraw.Draw(img)
+        f = fit(d, credit, 17, img.width - 60, "Medium")
+        d.text((img.width - 24 - d.textlength(credit, font=f), 14), credit, font=f,
+               fill=(255, 255, 255), stroke_width=2, stroke_fill=(0, 0, 0))
+
+
+def _pill(img, text, x, y, colour, centre=False):
     d = ImageDraw.Draw(img)
-    d.rectangle([0, 0, W, 210], fill=ACCENT)
-    d.text((60, 45), tag.upper(), font=font(34), fill=BG)
-    d.text((60, 100), title, font=fit(d, title, 64, W - 120), fill=BG)
-    y = 250
-    for left, right in rows[:10]:
-        d.rounded_rectangle([40, y, W - 40, y + 90], 16, fill=(22, 34, 54))
-        pair = badges[(y - 250) // 100] if badges else (None, None)
-        x = 70
-        for b in pair:
-            if b is not None:
-                small = b.copy()
-                small.thumbnail((56, 56))
-                d.ellipse([x - 4, y + 13, x + 60, y + 77], fill=WHITE)
-                img.paste(small, (x + 28 - small.width // 2, y + 45 - small.height // 2), small)
-                x += 76
-        d.text((x, y + 26), left, font=fit(d, left, 36, 830 - x), fill=WHITE)
-        d.text((W - 70 - d.textlength(right, font=font(32)), y + 28), right, font=font(32), fill=ACCENT)
-        y += 100
-    d.text((60, H - 70), config.PAGE_NAME, font=font(34), fill=ACCENT)
-    return png(img)
+    f = font(30, "ExtraBold")
+    w = d.textlength(text, font=f) + 52
+    if centre:
+        x = (img.width - w) / 2
+    d.rounded_rectangle([x, y, x + w, y + 62], 31, fill=colour)
+    d.text((x + 26, y + 13), text, font=f, fill=INK)
 
 
-def _depth(p):
-    pos = p["pos"].upper().split("-")[0]
-    if pos in ("G", "GK"): return 0
-    if pos in ("CD", "CB", "LB", "RB", "D", "SW"): return 1
-    if pos in ("LWB", "RWB"): return 1.5
-    if pos == "DM": return 2
-    if pos in ("CM", "M", "LM", "RM"): return 3
-    if pos in ("AM", "LW", "RW"): return 4
-    return 5
-
-
-def _side(p):
-    """-1 = left side of the pitch, +1 = right side."""
-    pos = p["pos"].upper()
-    if pos.startswith("L"): return -1
-    if pos.startswith("R"): return 1
-    if pos.endswith("-L"): return -0.5
-    if pos.endswith("-R"): return 0.5
-    return 0
-
-
-def formation_rows(players, formation):
-    """Split 11 starters into rows: keeper first, forwards last."""
-    ordered = sorted(players, key=_depth)
-    try:
-        sizes = [1] + [int(n) for n in formation.split("-")]
-    except (ValueError, AttributeError):
-        sizes = []
-    if sum(sizes) != len(ordered):
-        sizes = [1, 4, 3, 3]
-    rows, i = [], 0
-    for n in sizes:
-        rows.append(sorted(ordered[i:i + n], key=_side))
-        i += n
-    return [r for r in rows if r]
-
-
-def _pitch(d, x0, y0, x1, y1, team):
-    d.rectangle([x0, y0, x1, y1], fill=(22, 110, 60), outline=WHITE, width=3)
-    cx = (x0 + x1) // 2
-    d.arc([cx - 90, y0 - 90, cx + 90, y0 + 90], 0, 180, fill=WHITE, width=3)
-    d.rectangle([cx - 170, y1 - 140, cx + 170, y1], outline=WHITE, width=3)
-    rows = formation_rows(team["players"], team["formation"])
-    step = (y1 - y0 - 130) / max(len(rows) - 1, 1)
-    for r, row in enumerate(rows):
-        y = y1 - 80 - r * step            # keeper at the bottom
-        slot = (x1 - x0) / len(row)
-        for c, p in enumerate(row):
-            x = x0 + slot * (c + 0.5)
-            d.ellipse([x - 32, y - 32, x + 32, y + 32], fill=WHITE)
-            num = str(p["number"])
-            d.text((x - d.textlength(num, font=font(28)) / 2, y - 17), num, font=font(28), fill=BG)
-            name = p["name"]
-            f = fit(d, name, 24, slot - 6)
-            d.text((x - d.textlength(name, font=f) / 2, y + 38), name, font=f, fill=WHITE,
-                   stroke_width=2, stroke_fill=BG)
-
-
-def lineup_card(label, competition, home, away):
-    img = Image.new("RGB", (1600, 1350), BG)
-    d = ImageDraw.Draw(img)
-    title = f"{label}  •  {competition}".upper()
-    d.text((800 - d.textlength(title, font=font(40)) / 2, 30), title, font=font(40), fill=ACCENT)
-    for team, x in ((home, 30), (away, 815)):
-        head = f"{team['name']}  ({team['formation'] or '?'})"
-        f = fit(d, head, 40, 740)
-        d.text((x + 378 - d.textlength(head, font=f) / 2, 105), head, font=f, fill=WHITE)
-        _pitch(d, x, 175, x + 755, 1260, team)
-    d.text((30, 1290), config.PAGE_NAME, font=font(34), fill=ACCENT)
-    return png(img)
-
-
-# ---------- cards with photos and badges ----------
 def _put_badge(img, badge, cx, cy, size):
     if badge is None:
         return
+    r = int(size * 0.68)
+    _glow(img, cx, cy + 12, r + 14, (0, 0, 0), 150)
+    d = ImageDraw.Draw(img)
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=WHITE, outline=GOLD, width=max(size // 45, 2))
     b = badge.copy()
     b.thumbnail((size, size))
-    d = ImageDraw.Draw(img)
-    r = int(size * 0.66)
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=WHITE)
     img.paste(b, (cx - b.width // 2, cy - b.height // 2), b)
 
 
-def _centre(d, y, text, size, fill=WHITE):
-    f = fit(d, text, size, W - 80)
-    d.text(((W - d.textlength(text, font=f)) / 2, y), text, font=f, fill=fill)
+def _lines(d, text, size, width, max_lines, weight="ExtraBold"):
+    """Largest font size at which the text fits in max_lines."""
+    while True:
+        f, lines, line = font(size, weight), [], ""
+        for word in text.split():
+            trial = f"{line} {word}".strip()
+            if d.textlength(trial, font=f) <= width:
+                line = trial
+            else:
+                lines.append(line)
+                line = word
+        lines = [x for x in lines + [line] if x]
+        if (len(lines) <= max_lines and all(d.textlength(x, font=f) <= width for x in lines)) or size <= 30:
+            return f, lines[:max_lines], int(size * 1.18)
+        size -= 4
 
 
-def _wrapped(d, y, text, size, max_lines=3):
-    for line in textwrap.wrap(text, width=int(1750 / size))[:max_lines]:
-        _centre(d, y, line, size)
-        y += int(size * 1.25)
-
-
-def _photo(img, photo, height):
-    # cropped to fit, otherwise unaltered
-    img.paste(ImageOps.fit(photo, (W, height), centering=(0.5, 0.2)), (0, 0))
-
-
-def _stamp(d, text, y, colour):
-    f = font(54)
-    w = d.textlength(text, font=f) + 70
-    d.rounded_rectangle([(W - w) / 2, y, (W + w) / 2, y + 90], 14, fill=colour)
-    d.text(((W - d.textlength(text, font=f)) / 2, y + 14), text, font=f, fill=BG)
-
-
-def _footer(d, credit):
-    if credit:
-        _centre(d, H - 92, credit, 22, MUTED)
-    _centre(d, H - 56, config.PAGE_NAME, 34, ACCENT)
-
-
-def photo_card(tag, headline, photo, credit, footer="", badges=()):
-    img = Image.new("RGB", (W, H), BG)
+def _centre(img, y, text, size, fill=WHITE, weight="ExtraBold", width=None):
     d = ImageDraw.Draw(img)
-    _photo(img, photo, 820)
+    f = fit(d, text, size, width or img.width - 2 * PAD, weight)
+    d.text(((img.width - d.textlength(text, font=f)) / 2, y), text, font=f, fill=fill)
+
+
+def _headline(img, headline, bottom, size, max_lines, accent, centre=False):
+    """Draw upwards from `bottom`; returns the top of the block."""
+    d = ImageDraw.Draw(img)
+    f, lines, step = _lines(d, headline, size, W - 2 * PAD, max_lines)
+    top = y = bottom - step * len(lines)
+    for line in lines:
+        x = (W - d.textlength(line, font=f)) / 2 if centre else PAD
+        d.text((x, y), line, font=f, fill=WHITE)
+        y += step
+    return top
+
+
+# ---------- cards ----------
+def photo_card(tag, headline, photo, credit, badges=(), accent=GOLD):
+    img = Image.new("RGBA", (W, H), INK + (255,))
+    img.paste(ImageOps.fit(photo, (W, 1120), centering=(0.5, 0.18)), (0, 0))   # cropped only
+    _fade(img, 520, 1060)
+    top = _headline(img, headline.upper(), H - 130, 70, 4, accent)
+    _pill(img, tag.upper(), PAD, top - 96, accent)
+    ImageDraw.Draw(img).rectangle([PAD - 30, top + 12, PAD - 18, H - 142], fill=accent)
     for i, b in enumerate(badges):
-        _put_badge(img, b, 110 + i * 170, 110, 100)
-    _stamp(d, tag.upper(), 775, ACCENT)
-    _wrapped(d, 905, headline, 60, 4)
-    if footer:
-        _centre(d, H - 128, footer, 26, MUTED)
-    _footer(d, credit)
+        _put_badge(img, b, 110 + i * 170, 120, 100)
+    _brand(img, accent)
+    _credit(img, credit)
     return png(img)
 
 
-def transfer_card(confirmed, player, headline, from_badge, to_badge, photo=None, credit=""):
-    img = Image.new("RGB", (W, H), BG)
+def headline_card(tag, headline, badges=(), accent=GOLD):
+    img = _canvas(accent=accent)
+    _pill(img, tag.upper(), PAD, 90, accent)
     d = ImageDraw.Draw(img)
-    colour = ACCENT if confirmed else (255, 196, 0)
-    if photo:
-        _photo(img, photo, 700)
-        stamp_y, name_y, badge_y, size = 655, 765, 945, 130
+    if badges:
+        xs = [W // 2] if len(badges) == 1 else [300, W - 300]
+        for x, b in zip(xs, badges):
+            _put_badge(img, b, x, 430, 280 if len(badges) == 1 else 240)
+        _headline(img, headline.upper(), 1180, 76, 4, accent, centre=True)
     else:
-        d.rectangle([0, 0, W, 18], fill=colour)
-        stamp_y, name_y, badge_y, size = 130, 280, 620, 240
-    _stamp(d, "CONFIRMED" if confirmed else "RUMOUR", stamp_y, colour)
-    _centre(d, name_y, player, 76)
-    if from_badge is not None and to_badge is not None:
-        _put_badge(img, from_badge, 270, badge_y, size)
-        _put_badge(img, to_badge, W - 270, badge_y, size)
-        d.line([440, badge_y, 620, badge_y], fill=colour, width=16)
-        d.polygon([(610, badge_y - 34), (660, badge_y), (610, badge_y + 34)], fill=colour)
-    else:
-        _put_badge(img, to_badge or from_badge, W // 2, badge_y, size)
-    _wrapped(d, 1070 if photo else 900, headline, 42 if photo else 56)
-    _footer(d, credit)
+        f, lines, step = _lines(d, headline.upper(), 96, W - 2 * PAD, 6)
+        y = (H - step * len(lines)) // 2
+        d.rectangle([PAD, y - 46, PAD + 160, y - 34], fill=accent)
+        for line in lines:
+            d.text((PAD, y), line, font=f, fill=WHITE)
+            y += step
+    _brand(img, accent)
     return png(img)
 
 
 def versus_card(tag, home, away, home_badge, away_badge, footer, middle="VS"):
-    img = Image.new("RGB", (W, H), BG)
+    img = _canvas()
+    _pill(img, tag.upper(), 0, 90, GOLD, centre=True)
+    _put_badge(img, home_badge, 270, 480, 260)
+    _put_badge(img, away_badge, W - 270, 480, 260)
+    if middle == "VS":
+        _centre(img, 440, "VS", 70, GOLD, "Black")
+    _centre(img, 720, home.upper(), 76, weight="Black")
+    if middle == "VS":
+        ImageDraw.Draw(img).rectangle([W // 2 - 60, 852, W // 2 + 60, 858], fill=GOLD)
+        _centre(img, 900, away.upper(), 76, weight="Black")
+    else:
+        _centre(img, 830, middle, 170, GOLD, "Black")
+        _centre(img, 1050, away.upper(), 76, weight="Black")
+    _centre(img, 1175, footer.upper(), 32, SOFT, "SemiBold")
+    _brand(img)
+    return png(img)
+
+
+def list_card(tag, title, rows, badges=()):
+    img = _canvas()
     d = ImageDraw.Draw(img)
-    _stamp(d, tag.upper(), 130, ACCENT)
-    _put_badge(img, home_badge, 270, 530, 250)
-    _put_badge(img, away_badge, W - 270, 530, 250)
-    _centre(d, 490, middle, 80, ACCENT)
-    _centre(d, 800, home, 72)
-    _centre(d, 900, "v", 50, MUTED)
-    _centre(d, 980, away, 72)
-    _centre(d, 1140, footer, 36, MUTED)
-    _footer(d, "")
+    _pill(img, tag.upper(), PAD, 60, GOLD)
+    d.text((PAD, 148), title.upper(), font=fit(d, title.upper(), 60, W - 2 * PAD, "Black"),
+           fill=WHITE)
+    y = 260
+    for i, (left, right) in enumerate(rows[:10]):
+        d.rounded_rectangle([40, y, W - 40, y + 90], 18, fill=(21, 27, 48), outline=(52, 62, 100))
+        x = 66
+        for b in (badges[i] if badges else ()):
+            if b is not None:
+                d.ellipse([x, y + 14, x + 62, y + 76], fill=WHITE)
+                small = b.copy()
+                small.thumbnail((46, 46))
+                img.paste(small, (x + 31 - small.width // 2, y + 45 - small.height // 2), small)
+                x += 72
+        f = font(34, "ExtraBold")
+        rw = d.textlength(right, font=f)
+        d.text((x + 8, y + 24), left, font=fit(d, left, 32, W - 110 - rw - x, "SemiBold"), fill=WHITE)
+        d.text((W - 68 - rw, y + 24), right, font=f, fill=GOLD)
+        y += 100
+    _brand(img)
+    return png(img)
+
+
+def table_card(league, rows, badges):
+    """A full league table. rows: (position, team, played, goal difference, points)."""
+    img = _canvas()
+    d = ImageDraw.Draw(img)
+    _pill(img, "LEAGUE TABLE", PAD, 45, GOLD)
+    d.text((PAD, 122), league.upper(), font=fit(d, league.upper(), 58, W - 2 * PAD, "Black"), fill=WHITE)
+    for x, head in ((760, "P"), (870, "GD"), (985, "PTS")):
+        d.text((x, 212), head, font=font(24, "Bold"), fill=SOFT, anchor="ma")
+    step = min(1000 // max(len(rows), 1), 54)
+    y = 250
+    for i, (pos, team, played, gd, points) in enumerate(rows[:20]):
+        if i % 2 == 0:
+            d.rounded_rectangle([40, y, W - 40, y + step - 4], 10, fill=(21, 27, 48))
+        mid = y + (step - 4) // 2
+        d.text((88, mid), str(pos), font=font(26, "ExtraBold"), fill=GOLD if i < 4 else SOFT, anchor="mm")
+        b = badges[i]
+        if b is not None:
+            d.ellipse([124, mid - 22, 168, mid + 22], fill=WHITE)
+            small = b.copy()
+            small.thumbnail((34, 34))
+            img.paste(small, (146 - small.width // 2, mid - small.height // 2), small)
+        d.text((190, mid), team, font=fit(d, team, 28, 520, "SemiBold"), fill=WHITE, anchor="lm")
+        d.text((760, mid), str(played), font=font(26, "SemiBold"), fill=WHITE, anchor="mm")
+        d.text((870, mid), f"{gd:+d}" if gd else "0", font=font(26, "SemiBold"), fill=WHITE, anchor="mm")
+        d.text((985, mid), str(points), font=font(28, "Black"), fill=GOLD, anchor="mm")
+        y += step
+    _brand(img)
+    return png(img)
+
+
+def transfer_card(confirmed, player, headline, from_badge, to_badge, photo=None, credit=""):
+    accent = LIME if confirmed else GOLD
+    img = _canvas(accent=accent)
+    if photo:
+        img.paste(ImageOps.fit(photo, (W, 930), centering=(0.5, 0.18)), (0, 0))
+        _fade(img, 430, 880)
+    _pill(img, "CONFIRMED" if confirmed else "RUMOUR", 0, 640 if photo else 130, accent, centre=True)
+    _centre(img, 725 if photo else 250, player.upper(), 78, weight="Black")
+    by, size = (930, 120) if photo else (600, 230)
+    if from_badge is not None and to_badge is not None:
+        _put_badge(img, from_badge, 270, by, size)
+        _put_badge(img, to_badge, W - 270, by, size)
+        d = ImageDraw.Draw(img)
+        d.line([450, by, 610, by], fill=accent, width=12)
+        d.polygon([(598, by - 28), (642, by), (598, by + 28)], fill=accent)
+    else:
+        _put_badge(img, to_badge or from_badge, W // 2, by, size)
+    _headline(img, headline, 1240, 46 if photo else 62, 3, accent, centre=True)
+    _brand(img, accent)
+    _credit(img, credit)
     return png(img)
 
 
 def banter_card(headline, score, badge):
-    img = Image.new("RGB", (W, H), BG)
+    img = _canvas(accent=RED)
+    _pill(img, "BANTER ZONE", 0, 90, RED, centre=True)
+    _put_badge(img, badge, W // 2, 440, 270)
+    _headline(img, headline.upper(), 1060, 80, 4, RED, centre=True)
+    _centre(img, 1140, score, 40, GOLD)
+    _brand(img, RED)
+    return png(img)
+
+
+def _rows(team):
+    """Keeper first, forwards last. Uses the API's own rows if it sends them."""
+    if team.get("rows"):
+        return team["rows"]
+    order = {"goalkeeper": 0, "defender": 1, "midfielder": 2, "forward": 3}
+    players = sorted(team["players"], key=lambda p: order.get(p.get("pos", "").lower(), 2))
+    try:
+        sizes = [1] + [int(n) for n in team["formation"].split("-")]
+    except (ValueError, AttributeError):
+        sizes = []
+    if sum(sizes) != len(players):
+        sizes = [1, 4, 3, 3]
+    rows, i = [], 0
+    for n in sizes:
+        rows.append(players[i:i + n])
+        i += n
+    return [r for r in rows if r]
+
+
+def _pitch(img, box, team, badge):
+    x0, y0, x1, y1 = box
     d = ImageDraw.Draw(img)
-    _stamp(d, "BANTER ZONE", 110, (255, 196, 0))
-    _put_badge(img, badge, W // 2, 440, 260)
-    _wrapped(d, 690, headline, 72, 4)
-    _centre(d, 1120, score, 42, ACCENT)
-    _footer(d, "")
+    stripe = (y1 - y0) / 10
+    for i in range(10):
+        d.rectangle([x0, y0 + i * stripe, x1, y0 + (i + 1) * stripe],
+                    fill=(17, 94, 58) if i % 2 else (20, 108, 66))
+    line = (150, 205, 170)
+    cx = (x0 + x1) // 2
+    d.rectangle([x0 + 8, y0 + 8, x1 - 8, y1 - 8], outline=line, width=3)
+    d.arc([cx - 80, y0 - 72, cx + 80, y0 + 88], 0, 180, fill=line, width=3)
+    d.rectangle([cx - 170, y1 - 130, cx + 170, y1 - 8], outline=line, width=3)
+    rows = _rows(team)
+    step = (y1 - y0 - 150) / max(len(rows) - 1, 1)
+    for r, row in enumerate(rows):
+        y = y1 - 90 - r * step
+        slot = (x1 - x0) / len(row)
+        for c, p in enumerate(row):
+            x = x0 + slot * (c + 0.5)
+            d.ellipse([x - 34, y - 34, x + 34, y + 34], fill=INK, outline=GOLD, width=4)
+            num = str(p.get("number", ""))
+            d.text((x - d.textlength(num, font=font(27)) / 2, y - 18), num, font=font(27), fill=WHITE)
+            name = p["name"].split()[-1] if len(p["name"]) > 14 else p["name"]
+            f = fit(d, name, 23, slot - 10, "SemiBold")
+            w = d.textlength(name, font=f)
+            d.rounded_rectangle([x - w / 2 - 8, y + 40, x + w / 2 + 8, y + 74], 8, fill=(8, 10, 20))
+            d.text((x - w / 2, y + 44), name, font=f, fill=WHITE)
+
+
+def lineup_card(competition, home, away, home_badge, away_badge):
+    img = _canvas(1600, 1350)
+    _pill(img, f"CONFIRMED LINEUPS  •  {competition.upper()}", 0, 34, GOLD, centre=True)
+    d = ImageDraw.Draw(img)
+    for team, badge, x in ((home, home_badge, 40), (away, away_badge, 820)):
+        _put_badge(img, badge, x + 55, 175, 66)
+        d = ImageDraw.Draw(img)
+        d.text((x + 125, 132), team["name"].upper(),
+               font=fit(d, team["name"].upper(), 40, 600, "Black"), fill=WHITE)
+        d.text((x + 125, 188), team["formation"] or "", font=font(28, "SemiBold"), fill=GOLD)
+        _pitch(img, (x, 245, x + 740, 1250), team, badge)
+    _brand(img)
     return png(img)

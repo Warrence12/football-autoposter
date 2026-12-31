@@ -31,9 +31,26 @@ BANTER_TEAMS = ["Arsenal", "Chelsea", "Liverpool", "Manchester City", "Mancheste
                 "Tottenham", "Real Madrid", "FC Barcelona", "Atlético de Madrid", "Bayern",
                 "Paris Saint-Germain", "Juventus", "Internazionale", "AC Milan"]
 
-NEWS_FEEDS = {
-    "BBC Sport": "https://feeds.bbci.co.uk/sport/football/rss.xml",
-    "Sky Sports": "https://www.skysports.com/rss/12040",
-}
+# The small photographer name on a picture is required by that photo's licence.
+# False = no name on any picture: only public-domain photos are used, so far fewer player photos.
+PHOTO_CREDITS = True
+
+TREND_DAILY_MAX = 10              # extra trending posts per day, on top of DAILY_TARGET
+LEAGUE_WEIGHT = {"Premier League": 4, "La Liga": 4, "Serie A": 2, "Bundesliga": 2, "Ligue 1": 1}
+
+BBC = "https://feeds.bbci.co.uk/sport/football/"
+GUARDIAN = "https://www.theguardian.com/football/"
+NEWS_FEEDS = [  # (outlet, league, url), in order of priority
+    ("BBC", "Premier League", BBC + "premier-league/rss.xml"),
+    ("BBC", "La Liga", BBC + "spanish-la-liga/rss.xml"),
+    ("Guardian", "Premier League", GUARDIAN + "premierleague/rss"),
+    ("Guardian", "La Liga", GUARDIAN + "laligafootball/rss"),
+    ("Sky", "Premier League", "https://www.skysports.com/rss/11661"),
+    ("Guardian", "Serie A", GUARDIAN + "serieafootball/rss"),
+    ("Guardian", "Bundesliga", GUARDIAN + "bundesligafootball/rss"),
+    ("Guardian", "Ligue 1", GUARDIAN + "ligue1football/rss"),
+    ("Sky", "", "https://www.skysports.com/rss/12040"),
+    ("BBC", "", BBC + "rss.xml"),
+]
 TRENDS_FEEDS = ["https://trends.google.com/trending/rss?geo=NG",
                 "https://trends.google.com/trending/rss?geo=GB"]

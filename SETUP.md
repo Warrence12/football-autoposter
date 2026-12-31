@@ -30,14 +30,20 @@ artifact and read the log. Then run once with it unticked and check the post fro
 is NOT an admin of the Page or app.
 
 ## What gets posted
-- News, trending topics, fixtures, results, fan debates: DAILY_TARGET per day.
-- A preview card for each top match within 6 hours of kick-off (extra posts).
-- No automatic lineups.
+- News, fixtures, results, debates: DAILY_TARGET per day.
+- Trending stories: checked every run, up to TREND_DAILY_MAX extra.
+- Big match previews, full-time cards, banter, confirmed lineups (about 30 minutes before kick-off).
+- Captions carry hashtags and no publisher names or links. Licensed photos keep a small credit on the image.
+- If no AI is available, news stories are skipped.
+- League tables on Mondays and top scorers on Tuesdays (from 09:00), one league per run.
+- Big match previews include up to three facts (head-to-head, table, scorers, ground).
+- Full-time posts carry goalscorers, key moments, stats and what the result means for each team.
+- Player poll after a top match whose lineups were posted (fans vote in the comments).
 
-## Fixtures and results
-Register at football-data.org for a free token and add it as the secret `FOOTBALL_DATA_TOKEN`.
-Free-tier scores are delayed.
+## Keys
+FOOTBALL_DATA_TOKEN, HIGHLIGHTLY_API_KEY (free plan at highlightly.net), GROQ_API_KEY,
+GEMINI_API_KEY (optional), FB_PAGE_ID, FB_PAGE_TOKEN.
 
-## Things that can break
-- GitHub's schedule can run late.
-- Read the Actions log if posts stop; an expired token or changed model name will show there.
+## Every 10 minutes
+GitHub's own schedule often runs late. Use a cron-job.org job every 10 minutes (POST to the
+workflow dispatch URL with inputs dry_run=false, auto=true).
