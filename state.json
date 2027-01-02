@@ -1,7 +1,11 @@
 {
  "day": "2027-01-02",
- "count": 0,
- "done": [],
+ "count": 2,
+ "done": [
+  "pv560730",
+  "pv564807",
+  "pv558478"
+ ],
  "seen": [
   "https://www.bbc.co.uk/sport/football/articles/cm4gny51z92yo?at_medium=RSS&at_campaign=rss",
   "https://www.skysports.com/football/news/12040/13627396/man-utd-want-to-reunite-mauricio-pochettino-and-folarin-balogun-with-crystal-palace-star-jean-philippe-mateta-very-open-to-joining-paper-talk",
@@ -101,9 +105,24 @@
   "https://www.bbc.co.uk/sport/football/articles/c6geenzn487zo?at_medium=RSS&at_campaign=rss",
   "https://www.skysports.com/football/leeds-united-vs-everton/live/559629",
   "ft562060",
-  "ft560724"
+  "ft560724",
+  "https://www.bbc.co.uk/sport/football/articles/cm200xdy25yzo?at_medium=RSS&at_campaign=rss",
+  "fx560730",
+  "fx564807",
+  "fx558478",
+  "fx560729",
+  "fx560725",
+  "fx560727",
+  "fx564800",
+  "fx559587",
+  "https://www.bbc.co.uk/sport/football/articles/cv1jj5w51450o?at_medium=RSS&at_campaign=rss"
  ],
  "weekly": [],
  "xis": {},
- "waits": {}
+ "waits": {},
+ "titles": [
+  "Key man Rice is Arsenal's 'thermostat', says Arteta",
+  "Moyes 'knows Everton DNA' - but can he stop their slump?"
+ ],
+ "trend": 1
 }
