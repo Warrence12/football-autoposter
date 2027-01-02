@@ -1,6 +1,6 @@
 {
  "day": "2027-01-02",
- "count": 4,
+ "count": 6,
  "done": [
   "pv560730",
   "pv564807",
@@ -129,7 +129,21 @@
   "bn560730",
   "https://www.bbc.co.uk/sport/football/articles/c84ggr56pq2do?at_medium=RSS&at_campaign=rss",
   "https://www.skysports.com/football/liverpool-vs-coventry-city/live/559630",
-  "https://www.skysports.com/football/brentford-vs-crystal-palace/live/559626"
+  "https://www.skysports.com/football/brentford-vs-crystal-palace/live/559626",
+  "ft558478",
+  "ft560729",
+  "ft560725",
+  "ft560727",
+  "https://www.bbc.co.uk/sport/football/articles/cqwyyjl0ll10o?at_medium=RSS&at_campaign=rss",
+  "rs562060",
+  "rs560724",
+  "rs560730",
+  "rs564807",
+  "rs558478",
+  "rs560729",
+  "rs560725",
+  "rs560727",
+  "https://www.bbc.co.uk/sport/football/articles/cm4ggey14p0wo?at_medium=RSS&at_campaign=rss"
  ],
  "weekly": [],
  "xis": {},
@@ -139,7 +153,9 @@
   "Moyes 'knows Everton DNA' - but can he stop their slump?",
   "Who shone on landmark day and who looked rusty? Brighton v Man Utd ratings",
   "Alisson makes big mistake as Coventry lead Liverpool LIVE!",
-  "Palace retake the lead at Brentford LIVE!"
+  "Palace retake the lead at Brentford LIVE!",
+  "An appointment out of the blue - will Benitez save Ipswich?",
+  "Nyoni sparks Liverpool comeback - but Isak fails to fire again"
  ],
- "trend": 2
+ "trend": 3
 }
