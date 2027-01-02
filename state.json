@@ -1,9 +1,7 @@
 {
- "day": "2027-01-01",
- "count": 4,
- "done": [
-  "pv562060"
- ],
+ "day": "2027-01-02",
+ "count": 0,
+ "done": [],
  "seen": [
   "https://www.bbc.co.uk/sport/football/articles/cm4gny51z92yo?at_medium=RSS&at_campaign=rss",
   "https://www.skysports.com/football/news/12040/13627396/man-utd-want-to-reunite-mauricio-pochettino-and-folarin-balogun-with-crystal-palace-star-jean-philippe-mateta-very-open-to-joining-paper-talk",
@@ -101,15 +99,11 @@
   "fx562053",
   "https://www.bbc.co.uk/sport/football/articles/cw200zp08yl3o?at_medium=RSS&at_campaign=rss",
   "https://www.bbc.co.uk/sport/football/articles/c6geenzn487zo?at_medium=RSS&at_campaign=rss",
-  "https://www.skysports.com/football/leeds-united-vs-everton/live/559629"
+  "https://www.skysports.com/football/leeds-united-vs-everton/live/559629",
+  "ft562060",
+  "ft560724"
  ],
  "weekly": [],
  "xis": {},
- "titles": [
-  "Millwall vs Wolves LIVE!",
-  "The surprise contenders in Europe's top leagues",
-  "Now not the time for Shaw and Maguire contract talks - Pochettino",
-  "Leeds go in front early on vs Everton LIVE!"
- ],
- "trend": 1
+ "waits": {}
 }
