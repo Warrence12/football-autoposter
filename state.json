@@ -1,10 +1,18 @@
 {
  "day": "2027-01-02",
- "count": 2,
+ "count": 4,
  "done": [
   "pv560730",
   "pv564807",
-  "pv558478"
+  "pv558478",
+  "pv559587",
+  "pv558471",
+  "pv564799",
+  "pv560722",
+  "pv558475",
+  "pv564805",
+  "pv559590",
+  "pv567409"
  ],
  "seen": [
   "https://www.bbc.co.uk/sport/football/articles/cm4gny51z92yo?at_medium=RSS&at_campaign=rss",
@@ -115,14 +123,23 @@
   "fx560727",
   "fx564800",
   "fx559587",
-  "https://www.bbc.co.uk/sport/football/articles/cv1jj5w51450o?at_medium=RSS&at_campaign=rss"
+  "https://www.bbc.co.uk/sport/football/articles/cv1jj5w51450o?at_medium=RSS&at_campaign=rss",
+  "ft560730",
+  "ft564807",
+  "bn560730",
+  "https://www.bbc.co.uk/sport/football/articles/c84ggr56pq2do?at_medium=RSS&at_campaign=rss",
+  "https://www.skysports.com/football/liverpool-vs-coventry-city/live/559630",
+  "https://www.skysports.com/football/brentford-vs-crystal-palace/live/559626"
  ],
  "weekly": [],
  "xis": {},
  "waits": {},
  "titles": [
   "Key man Rice is Arsenal's 'thermostat', says Arteta",
-  "Moyes 'knows Everton DNA' - but can he stop their slump?"
+  "Moyes 'knows Everton DNA' - but can he stop their slump?",
+  "Who shone on landmark day and who looked rusty? Brighton v Man Utd ratings",
+  "Alisson makes big mistake as Coventry lead Liverpool LIVE!",
+  "Palace retake the lead at Brentford LIVE!"
  ],
- "trend": 1
+ "trend": 2
 }
